@@ -6,6 +6,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-180.png">
 <meta name="theme-color" content="#4b2a6b">
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+window.OneSignalDeferred=window.OneSignalDeferred||[];
+OneSignalDeferred.push(async OneSignal=>{await OneSignal.init({appId:"e435b59f-b862-4153-aaa0-9551dc72cbf2"});window.avisos=OneSignal});
+</script>
 <title>ConectaApp</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Nunito+Sans:wght@400;600;700&display=swap">
 <style>
@@ -41,6 +46,7 @@ li small{display:block;color:var(--mut)}
 <header><svg viewBox="0 0 100 100" width="84" height="84" role="img" aria-label="Logo ConectaApp"><circle cx="50" cy="50" r="48" fill="#4b2a6b"/><g fill="none" stroke="#c9a6ee" stroke-width="5" stroke-linecap="round"><path d="M34 24a30 30 0 0 0 0 52"/><path d="M66 24a30 30 0 0 1 0 52"/></g><path d="M50 24C53 42 58 47 74 50C58 53 53 58 50 76C47 58 42 53 26 50C42 47 47 42 50 24Z" fill="#ffd27a"/></svg><h1>ConectaApp</h1><p class="tag">O divino também habita em você. Não é preciso religião para se conectar.</p><p class="mut" id="date"></p></header>
 <nav aria-label="Seções"><button data-v="hoje">Hoje</button><button data-v="ler">Inspiração</button><button data-v="jornada">Jornadas</button><button data-v="pedido">Pedidos</button><button data-v="diario">Diário</button></nav>
 <section data-p="hoje"><p class="mut" id="theme"></p><blockquote id="msg"></blockquote><p id="practice"></p><div class="row"><button id="fav">Favoritar</button><button id="share">Compartilhar</button></div><div id="shareBox" hidden><img id="card" alt="Imagem da mensagem do dia"><p class="mut">Toque e segure a imagem para salvar ou compartilhar.</p><a id="wa" target="_blank" rel="noopener">Enviar o texto pelo WhatsApp</a></div></section>
+<section data-p="hoje"><h2>Mensagens no seu celular</h2><p>Receba mensagens de manhã e no fim do dia.</p><p class="mut">As notificações são enviadas pelo serviço OneSignal, que registra dados do seu aparelho para entregá-las. Você pode desativar quando quiser nos ajustes do celular.</p><button id="push">Receber mensagens</button><p class="mut" id="pushS" aria-live="polite"></p></section>
 <section data-p="hoje"><h2>Como você está hoje?</h2><div class="row" id="moods"></div><p id="moodT" aria-live="polite"></p></section>
 <section data-p="hoje"><h2>Oração do dia</h2><p id="prayer" style="font:1.2rem/1.6 Fraunces,Georgia,serif"></p><button id="hear">Ouvir a oração</button><p class="mut">Voz do aparelho, até a sua gravação entrar aqui.</p></section>
 <section data-p="hoje"><h2>Um minuto de pausa</h2><div id="orb" aria-hidden="true"></div><p id="phase" aria-live="polite">Respire no seu ritmo.</p><button id="breath">Começar</button></section>
@@ -151,6 +157,17 @@ function drawJ(){const n=prog[cur]||0;$("step").textContent=n>=7?"Jornada conclu
 Object.keys(J).forEach(k=>$("paths").append(make("button",k,e=>{cur=k;press($("paths"),e.target);drawJ()})));
 press($("paths"),$("paths").firstChild);drawJ();
 $("done").onclick=()=>{const n=prog[cur]||0;prog[cur]=n>=7?0:n+1;keep("prog",prog);drawJ()};
+$("push").onclick=async()=>{
+ const say=t=>$("pushS").textContent=t;
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),app=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+ if(ios&&!app)return say("No iPhone, primeiro toque em Compartilhar e em Adicionar à Tela de Início. Depois abra o app pelo ícone.");
+ const O=window.avisos;
+ if(!O)return say("As notificações ainda estão carregando ou foram bloqueadas. Tente de novo em instantes.");
+ if(!O.Notifications.isPushSupported())return say("Este navegador não aceita notificações.");
+ try{await O.Notifications.requestPermission();
+  if(O.Notifications.permission){await O.User.PushSubscription.optIn();say("Pronto! Você receberá as mensagens neste aparelho.")}
+  else say("A permissão não foi concedida. Você pode ativar nos ajustes do aparelho.")
+ }catch(e){say("Não foi possível ativar agora. Tente novamente.")}};
 $("popT").textContent=eve?"Sua mensagem da noite":"Sua mensagem da manhã";$("popM").textContent=m;
 if($("pop").showModal)$("pop").showModal();
 </script>
