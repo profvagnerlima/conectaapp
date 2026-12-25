@@ -47,9 +47,11 @@ li small{display:block;color:var(--mut)}
 <section data-p="ler"><p class="mut">Texto da quinzena</p><h2 id="longT"></h2><div id="longB" style="display:grid;gap:12px"></div></section>
 <section data-p="jornada"><h2>Jornadas de 7 dias</h2><div class="row" id="paths"></div><p class="mut" id="step"></p><p id="stepT"></p><button id="done">Concluir este dia</button></section>
 <section data-p="pedido"><h2>Nós queremos rezar por você</h2><p>Conte o que está no seu coração. Seu pedido pode ser anônimo.</p>
-<label for="who">Seu nome (opcional)</label><input id="who" autocomplete="off">
-<label for="ask2">Seu pedido</label><textarea id="ask2"></textarea>
-<button id="send">Enviar pedido</button><p class="mut" id="sent" aria-live="polite">Demonstração: o envio ainda não está ligado.</p></section>
+<label for="who">Seu nome (opcional)</label><input id="who" autocomplete="off" maxlength="80">
+<label for="ask2">Seu pedido</label><textarea id="ask2" maxlength="2000"></textarea>
+<details><summary>Aviso de privacidade</summary><p class="mut">O nome (opcional), o pedido e a data do envio ficam guardados em um banco de dados (Supabase). Quem administra o ConectaApp lê os pedidos para rezar por você. Eles não são publicados no app. Evite escrever dados que identifiquem outras pessoas. Para pedir a exclusão, fale com a pessoa responsável pelo ConectaApp.</p></details>
+<label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="ok" style="width:auto;margin-top:6px"><span>Li o aviso e autorizo o uso do meu pedido para oração, mesmo que ele fale de saúde, fé ou outros assuntos pessoais.</span></label>
+<button id="send">Enviar pedido</button><p class="mut" id="sent" aria-live="polite"></p></section>
 <section data-p="diario"><h2>Favoritos</h2><ul id="favs"></ul></section>
 <section data-p="diario"><h2>Sua reflexão</h2><label for="note" class="mut" id="ask"></label><textarea id="note" placeholder="Escreva o que sentir..."></textarea><button id="save">Guardar</button><p class="mut" id="status" aria-live="polite">Fica salvo apenas neste navegador.</p><ul id="list"></ul></section>
 </main>
@@ -111,7 +113,17 @@ const [lt,lb]=L[Math.floor(d/14)%L.length];$("longT").textContent=lt;
 $("longB").append(...lb.map(x=>{const e=document.createElement("p");e.textContent=x;return e}));
 function view(v){document.querySelectorAll("[data-p]").forEach(e=>e.hidden=e.dataset.p!==v);document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v))}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>view(b.dataset.v));view("hoje");
-$("send").onclick=()=>{$("sent").textContent=$("ask2").value.trim()?"Esta é uma demonstração: o pedido não foi enviado a ninguém.":"Escreva o seu pedido antes de enviar."};
+$("send").onclick=async()=>{
+ const pedido=$("ask2").value.trim(),say=t=>$("sent").textContent=t;
+ if(!pedido)return say("Escreva o seu pedido antes de enviar.");
+ if(!$("ok").checked)return say("Marque a autorização para enviar.");
+ $("send").disabled=true;say("Enviando...");
+ try{
+  const res=await fetch("https://irctfokmiowbmqfbtqvp.supabase.co/rest/v1/pedidos",{method:"POST",headers:{apikey:"sb_publishable_xl37-ldObyxfmDzNDMur5g_NVcVT6mR","Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({nome:$("who").value.trim()||null,pedido,consentimento:true})});
+  if(!res.ok)throw new Error(res.status);
+  $("ask2").value="";$("who").value="";$("ok").checked=false;say("Pedido recebido. Vamos rezar por você.");
+ }catch(e){say("Não foi possível enviar agora. Seu texto continua aqui. Tente novamente.")}
+ $("send").disabled=false};
 const load=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))||f}catch(e){return f}};
 const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const make=(tag,text,fn)=>{const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;return e};
