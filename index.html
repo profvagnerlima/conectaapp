@@ -168,6 +168,15 @@ $("push").onclick=async()=>{
   if(O.Notifications.permission){await O.User.PushSubscription.optIn();say("Pronto! Você receberá as mensagens neste aparelho.")}
   else say("A permissão não foi concedida. Você pode ativar nos ajustes do aparelho.")
  }catch(e){say("Não foi possível ativar agora. Tente novamente.")}};
+(async()=>{try{
+ const hoje=[now.getFullYear(),now.getMonth()+1,now.getDate()].map(n=>String(n).padStart(2,"0")).join("-");
+ const res=await fetch("https://irctfokmiowbmqfbtqvp.supabase.co/rest/v1/conteudo?select=manha,noite,oracao&data=eq."+hoje,{headers:{apikey:"sb_publishable_xl37-ldObyxfmDzNDMur5g_NVcVT6mR"}});
+ if(!res.ok)return;
+ const [c]=await res.json();if(!c)return;
+ const nova=eve?c.noite:c.manha;
+ if(nova){m=nova;$("msg").textContent=m;$("popM").textContent=m;$("theme").textContent=eve?"Para o fim do dia":"Para começar o dia";drawFav()}
+ if(c.oracao)$("prayer").textContent=c.oracao;
+}catch(e){}})();
 $("popT").textContent=eve?"Sua mensagem da noite":"Sua mensagem da manhã";$("popM").textContent=m;
 if($("pop").showModal)$("pop").showModal();
 </script>
